@@ -1,0 +1,12 @@
+[Unit]
+Description=Steam Crash Log Monitor
+After=graphical-session.target
+
+[Service]
+Type=simple
+ExecStart=%h/.local/bin/steam-crash-monitor.sh
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target

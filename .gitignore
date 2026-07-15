@@ -1,0 +1,7 @@
+# Von steam-crash-monitor erzeugte Log-Pakete, falls versehentlich im Repo-Ordner
+steam-crash-*.zip
+steam-crash-*/
+
+# Editor-/OS-Artefakte
+*.swp
+.DS_Store
