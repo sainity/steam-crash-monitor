@@ -1,96 +1,99 @@
+*English | [Deutsch](README.de.md)*
+
 # steam-crash-monitor
 
-Ein leichtgewichtiger Hintergrunddienst für Linux, der Steam und darüber
-gestartete Spiele (nativ oder via Proton) überwacht und bei einem Absturz
-automatisch ein Diagnose-Paket mit den relevanten Logs erstellt.
+A lightweight background service for Linux that watches Steam and any games
+launched through it (native or via Proton) and automatically bundles the
+relevant logs into a diagnostic package whenever something crashes.
 
-Kein manuelles `journalctl`-Wühlen mehr nach einem Absturz — das Paket liegt
-schon fertig in `~/Downloads`, wenn du zurück zum Desktop bist.
+No more manually digging through `journalctl` after a crash — the package is
+already waiting for you in `~/Downloads` by the time you're back at the
+desktop.
 
-## Warum
+## Why
 
-Steam-Abstürze unter Linux können viele Ursachen haben: GPU-Treiberfehler
-(NVIDIA Xid, AMD GPU-Reset), volle Festplatte, korrupte Proton-Prefixe,
-Out-of-Memory-Kills, fehlerhafte Peripheriegeräte und mehr. Die
-aussagekräftigen Logs (`dmesg`, `journalctl`, Coredumps) sind aber oft schon
-überschrieben oder verstreut, wenn man nach dem Absturz danach sucht. Dieses
-Tool schnappt sich alles Relevante **sofort**, wenn der Absturz passiert.
+Steam crashes on Linux can have many causes: GPU driver errors (NVIDIA Xid,
+AMD GPU resets), a full disk, corrupted Proton prefixes, out-of-memory kills,
+faulty peripherals, and more. The logs that actually explain what happened
+(`dmesg`, `journalctl`, coredumps) are often already overwritten or scattered
+by the time you go looking for them after the fact. This tool grabs
+everything relevant **the moment** the crash happens.
 
-## Funktionsweise
+## How it works
 
-Zwei parallele Erkennungsmechanismen:
+Two detection mechanisms run in parallel:
 
-1. **Kernel-Log-Watcher** — beobachtet `journalctl -k -f` live und reagiert
-   sofort auf verdächtige Muster: NVIDIA-Xid-Fehler, GPU-Hänger,
-   Segfaults, General-Protection-Faults, Kernel-`BUG:`-Meldungen,
-   Out-of-Memory-Kills.
-2. **Prozess-Watcher** — verfolgt den Steam-Prozess sowie alle Prozesse, die
-   unter `steamapps/common` laufen (native Spiele und Proton/Wine-Prozesse).
-   Verschwindet ein überwachter Prozess unerwartet (und war kein sauberes
-   Steam-Beenden, s.u.), wird ein Dump ausgelöst.
+1. **Kernel log watcher** — tails `journalctl -k -f` live and reacts
+   immediately to suspicious patterns: NVIDIA Xid errors, GPU hangs,
+   segfaults, general protection faults, kernel `BUG:` messages,
+   out-of-memory kills.
+2. **Process watcher** — tracks the Steam process itself, plus any process
+   running under `steamapps/common` (native games and Proton/Wine
+   processes). If a tracked process disappears unexpectedly (and it wasn't a
+   clean Steam shutdown, see below), a dump is triggered.
 
-Kurzlebige Proton-Hilfsprozesse (`d3ddriverquery`, `gldriverquery` etc.) und
-ein sauberes, reguläres Beenden von Steam werden erkannt und lösen **keinen**
-Fehlalarm aus.
+Short-lived Proton helper processes (`d3ddriverquery`, `gldriverquery`, etc.)
+and a clean, regular Steam shutdown are both recognized and will **not**
+trigger a false alarm.
 
-## Was landet im Diagnose-Paket
+## What's in the diagnostic package
 
-Jeder Absturz erzeugt ein ZIP unter `~/Downloads/steam-crash-<timestamp>.zip`
-mit:
+Every crash produces a ZIP at `~/Downloads/steam-crash-<timestamp>.zip`
+containing:
 
-| Datei | Inhalt |
+| File | Contents |
 |---|---|
-| `summary.txt` | Zeitpunkt, Auslöser, Uptime, Kernel-Version |
-| `dmesg.log` | Letzte 500 Kernel-Zeilen |
-| `journal-kernel.log` | Kernel-Journal der letzten 10 Minuten |
-| `journal-system.log` | Vollständiges System-Journal der letzten 10 Minuten |
-| `coredumps-list.txt` / `coredump-info.txt` | Coredump-Übersicht bzw. Details, falls vorhanden |
-| `processes.txt` | Prozessliste zum Absturzzeitpunkt (nach CPU sortiert) |
-| `nvidia-smi.csv` | GPU-Temperatur, Takt, Leistungsaufnahme (falls NVIDIA vorhanden) |
-| `steam-logs/` | Steams eigene Logdateien (`content_log.txt` etc.) |
+| `summary.txt` | Timestamp, trigger reason, uptime, kernel version |
+| `dmesg.log` | Last 500 kernel log lines |
+| `journal-kernel.log` | Kernel journal from the last 10 minutes |
+| `journal-system.log` | Full system journal from the last 10 minutes |
+| `coredumps-list.txt` / `coredump-info.txt` | Coredump overview / details, if any exist |
+| `processes.txt` | Process list at crash time (sorted by CPU) |
+| `nvidia-smi.csv` | GPU temperature, clock speed, power draw (if NVIDIA is present) |
+| `steam-logs/` | Steam's own log files (`content_log.txt`, etc.) |
 
-## Voraussetzungen
+## Requirements
 
-- systemd (Standard auf den meisten Distributionen)
+- systemd (default on most distributions)
 - `journalctl` (systemd-journal)
-- `coredumpctl` (Paket `systemd-coredump`)
+- `coredumpctl` (package `systemd-coredump`)
 - `zip`
-- Optional: `nvidia-smi` für GPU-Telemetrie, `notify-send` für Desktop-Benachrichtigungen
+- Optional: `nvidia-smi` for GPU telemetry, `notify-send` for desktop notifications
 
-Auf Fedora / Nobara / Bazzite:
+On Fedora / Nobara / Bazzite:
 ```bash
 sudo dnf install zip systemd-coredump procps-ng
 ```
 
-Auf Debian / Ubuntu / Pop!_OS:
+On Debian / Ubuntu / Pop!_OS:
 ```bash
 sudo apt install zip systemd-coredump procps
 ```
 
-Auf Arch / CachyOS:
+On Arch / CachyOS:
 ```bash
 sudo pacman -S zip systemd
 ```
 
-Coredumps sollten aktiviert sein (auf den meisten Distros Standard). Prüfen:
+Coredumps should be enabled (this is the default on most distros). Check with:
 ```bash
 cat /proc/sys/kernel/core_pattern
-# sollte auf systemd-coredump verweisen
+# should point to systemd-coredump
 ```
 
 ## Installation
 
 ```bash
-git clone https://github.com/<dein-username>/steam-crash-monitor.git
+git clone https://github.com/sainity/steam-crash-monitor.git
 cd steam-crash-monitor
 ./install.sh
 ```
 
-Das Skript prüft die Abhängigkeiten, kopiert den Monitor nach
-`~/.local/bin`, richtet den systemd-`--user`-Dienst ein und startet ihn
-sofort. Der Dienst läuft ab dann bei jedem Login automatisch mit.
+The script checks dependencies, copies the monitor to `~/.local/bin`, sets
+up the systemd `--user` service, and starts it right away. From then on it
+runs automatically on every login.
 
-### Manuelle Installation
+### Manual installation
 
 ```bash
 mkdir -p ~/.local/bin ~/.config/systemd/user
@@ -101,44 +104,44 @@ systemctl --user daemon-reload
 systemctl --user enable --now steam-crash-monitor.service
 ```
 
-## Nutzung
+## Usage
 
-Status prüfen:
+Check status:
 ```bash
 systemctl --user status steam-crash-monitor.service
 ```
 
-Live mitverfolgen, was der Monitor tut:
+Follow what the monitor is doing live:
 ```bash
 journalctl --user -u steam-crash-monitor -f
 ```
 
-Nach einem Absturz liegt das Paket einfach in `~/Downloads/`. Öffnen, ZIP
-entpacken, `summary.txt` und `dmesg.log` zuerst anschauen.
+After a crash, the package is simply sitting in `~/Downloads/`. Unzip it and
+check `summary.txt` and `dmesg.log` first.
 
-## Konfiguration
+## Configuration
 
-Ein paar Variablen am Kopf von `steam-crash-monitor.sh` lassen sich anpassen:
+A few variables at the top of `steam-crash-monitor.sh` can be adjusted:
 
 ```bash
-DOWNLOAD_DIR="$HOME/Downloads"   # Zielordner für die Diagnose-Pakete
-DEBOUNCE_SECONDS=60              # Mindestabstand zwischen zwei Dumps
-POLL_INTERVAL=2                  # Sekunden zwischen Prozess-Checks
-LOOKBACK="10min"                 # Zeitraum für Journal-Auszüge
-MIN_RUNTIME_BEFORE_CRASH=20      # Mindestlaufzeit (s), bevor ein beendeter
-                                  # Prozess als Absturz gilt
-EXCLUDE_PATTERN='...'            # Regex bekannter kurzlebiger Hilfsprozesse
+DOWNLOAD_DIR="$HOME/Downloads"   # Output directory for diagnostic packages
+DEBOUNCE_SECONDS=60              # Minimum gap between two dumps
+POLL_INTERVAL=2                  # Seconds between process checks
+LOOKBACK="10min"                 # Time window for journal excerpts
+MIN_RUNTIME_BEFORE_CRASH=20      # Minimum runtime (s) before a terminated
+                                  # process counts as a crash
+EXCLUDE_PATTERN='...'            # Regex of known short-lived helper processes
 ```
 
-Nach Änderungen: `systemctl --user restart steam-crash-monitor.service`.
+After making changes: `systemctl --user restart steam-crash-monitor.service`.
 
-## Deinstallation
+## Uninstallation
 
 ```bash
 ./uninstall.sh
 ```
 
-Oder manuell:
+Or manually:
 ```bash
 systemctl --user disable --now steam-crash-monitor.service
 rm ~/.local/bin/steam-crash-monitor.sh
@@ -146,18 +149,18 @@ rm ~/.config/systemd/user/steam-crash-monitor.service
 systemctl --user daemon-reload
 ```
 
-Bereits erstellte Logs in `~/Downloads` bleiben davon unberührt.
+Any diagnostic packages already saved in `~/Downloads` are left untouched.
 
-## Bekannte Grenzen
+## Known limitations
 
-- Der Prozess-Watcher erkennt Absturz-Kandidaten heuristisch (Prozess unter
-  `steamapps/common` verschwindet ohne sauberes Steam-Beenden). Das kann in
-  seltenen Fällen auch bei sehr kurzen, absichtlichen Spiel-Neustarts
-  anschlagen — dagegen hilft `MIN_RUNTIME_BEFORE_CRASH` und `DEBOUNCE_SECONDS`.
-- GPU-Telemetrie (`nvidia-smi.csv`) funktioniert aktuell nur für NVIDIA.
-  AMD-Unterstützung (z. B. via `rocm-smi`) ist als Erweiterung denkbar —
-  Pull Requests willkommen.
+- The process watcher identifies crash candidates heuristically (a process
+  under `steamapps/common` disappears without a clean Steam shutdown). In
+  rare cases this can also trigger on very short, intentional game restarts
+  — `MIN_RUNTIME_BEFORE_CRASH` and `DEBOUNCE_SECONDS` help mitigate that.
+- GPU telemetry (`nvidia-smi.csv`) currently only works for NVIDIA. AMD
+  support (e.g. via `rocm-smi`) would be a natural extension — pull requests
+  welcome.
 
-## Lizenz
+## License
 
-MIT, siehe [LICENSE](LICENSE).
+MIT, see [LICENSE](LICENSE).
