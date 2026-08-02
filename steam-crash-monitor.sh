@@ -133,6 +133,14 @@ was_clean_steam_shutdown() {
         | grep -qE 'steam(\[[0-9]+\])?:.*\bShutdown\b'
 }
 
+# Prüft, ob Steam in den letzten Sekunden ein einzelnes Spiel sauber als
+# beendet erkannt hat ("Game Recording - game stopped"). Das deckt den Fall
+# ab, dass nur das Spiel geschlossen wurde, Steam selbst aber weiterläuft.
+was_clean_game_stop() {
+    journalctl --since "-15sec" --no-pager 2>/dev/null \
+        | grep -qE 'Game Recording - game stopped'
+}
+
 while true; do
     steam_pid=$(get_steam_pid)
     if [[ -n "$steam_pid" ]]; then
@@ -161,7 +169,7 @@ while true; do
     for pid in "${!tracked_pids[@]}"; do
         if ! kill -0 "$pid" 2>/dev/null; then
             runtime=$(( now_ts - ${tracked_start_ts[$pid]:-$now_ts} ))
-            if (( runtime >= MIN_RUNTIME_BEFORE_CRASH )) && ! was_clean_steam_shutdown; then
+            if (( runtime >= MIN_RUNTIME_BEFORE_CRASH )) && ! was_clean_steam_shutdown && ! was_clean_game_stop; then
                 dump_logs "Spiel-Prozess beendet nach ${runtime}s (PID $pid): ${tracked_pids[$pid]}"
             fi
             unset 'tracked_pids[$pid]'

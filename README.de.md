@@ -31,9 +31,10 @@ Zwei parallele Erkennungsmechanismen:
    Verschwindet ein überwachter Prozess unerwartet (und war kein sauberes
    Steam-Beenden, s.u.), wird ein Dump ausgelöst.
 
-Kurzlebige Proton-Hilfsprozesse (`d3ddriverquery`, `gldriverquery` etc.) und
-ein sauberes, reguläres Beenden von Steam werden erkannt und lösen **keinen**
-Fehlalarm aus.
+Kurzlebige Proton-Hilfsprozesse (`d3ddriverquery`, `gldriverquery` etc.), ein
+sauberes, reguläres Beenden von Steam **und** ein sauberes Beenden eines
+einzelnen Spiels (erkannt an Steams `Game Recording - game stopped`-Eintrag)
+werden erkannt und lösen **keinen** Fehlalarm aus.
 
 ## Was landet im Diagnose-Paket
 
@@ -163,3 +164,7 @@ Bereits erstellte Logs in `~/Downloads` bleiben davon unberührt.
 ## Lizenz
 
 MIT, siehe [LICENSE](LICENSE).
+
+## Changelog
+
+Siehe [CHANGELOG.md](CHANGELOG.md).

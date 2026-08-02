@@ -32,9 +32,10 @@ Two detection mechanisms run in parallel:
    processes). If a tracked process disappears unexpectedly (and it wasn't a
    clean Steam shutdown, see below), a dump is triggered.
 
-Short-lived Proton helper processes (`d3ddriverquery`, `gldriverquery`, etc.)
-and a clean, regular Steam shutdown are both recognized and will **not**
-trigger a false alarm.
+Short-lived Proton helper processes (`d3ddriverquery`, `gldriverquery`,
+etc.), a clean regular Steam shutdown, **and** a clean exit of a single game
+(detected via Steam's `Game Recording - game stopped` log entry) are all
+recognized and will **not** trigger a false alarm.
 
 ## What's in the diagnostic package
 
@@ -164,3 +165,7 @@ Any diagnostic packages already saved in `~/Downloads` are left untouched.
 ## License
 
 MIT, see [LICENSE](LICENSE).
+
+## Changelog
+
+See [CHANGELOG.md](CHANGELOG.md).
