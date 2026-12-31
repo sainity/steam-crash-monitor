@@ -58,6 +58,40 @@ mit:
 | `nvidia-smi.csv` | GPU-Temperatur, Takt, Leistungsaufnahme (falls NVIDIA vorhanden) |
 | `steam-logs/` | Steams eigene Logdateien (`content_log.txt` etc.) |
 
+## Variante v2 (Python, Standard)
+
+`steam-crash-monitor.py` ist die neue Standardvariante. Sie ist reines Python
+(nur Standardbibliothek) und ersetzt das Bash-Skript als installierten Dienst.
+Die Bash-Version bleibt über `./install.sh --bash` verfügbar.
+
+Unterschiede zur Bash-Version:
+
+- Erkennt Spielstarts über den Steam-Prozess `reaper … AppId=`, kennt also AppID,
+  Spielnamen (aus `appmanifest_*.acf`) und ob Proton genutzt wird.
+- Sampelt während einer Session alle 5 s `nvidia-smi`.
+- Live-Kernel-Watcher: NVRM Xid, GPU-Hänger und `BUG:` erzeugen sofort einen
+  Zwischen-Report, auch wenn ein eingefrorenes Spiel noch läuft. Beim Spielende
+  ersetzt der Abschluss-Report den Zwischen-Report.
+- Korrelation von Kernel-Log, `coredumpctl`, Proton-Logs und Crashdumps im exakten
+  Session-Fenster statt der letzten 10 Minuten.
+- Urteil pro Session: *Absturz wahrscheinlich / möglich / keine Belege*. Saubere
+  Sessions landen nur in `history.log` (`steam-crash-monitor --list`).
+- Dieselbe `steamwebhelper`-Behandlung wie in v1.3.
+
+Grenze: Der Exit-Code des Spiels ist nicht verfügbar, weil `reaper` ein Kind von
+Steam ist. Das Urteil beruht daher auf Belegen in den Logs.
+
+Reports: `~/Downloads/steam-crash-*.zip`, der Ordner bleibt zusätzlich unter
+`~/.local/share/steam-crash-monitor/reports/` erhalten.
+
+Proton-Logs entstehen nur, wenn du sie pro Spiel in den Steam-Startoptionen setzt:
+```
+PROTON_LOG=1 PROTON_LOG_DIR=$HOME/proton-logs PROTON_CRASH_REPORT_DIR=$HOME/proton-logs/crash %command%
+```
+
+Optionen der Python-Version (in `ExecStart=` der Unit-Datei eintragen):
+`--poll`, `--grace`, `--sample`, `--keep-clean`, `--no-live`, `--no-umu`, `--zip-dir`.
+
 ## Voraussetzungen
 
 - systemd (Standard auf den meisten Distributionen)
