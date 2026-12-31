@@ -1,11 +1,14 @@
 #!/bin/bash
 #
-# steam-crash-monitor.sh
+# steam-crash-monitor.sh  (v1.3)
 #
 # Überwacht Steam und darüber gestartete Spiele im Hintergrund.
 # Bei einem Absturz (unerwartet beendeter Prozess ODER verdächtiger
 # Kernel-Log-Eintrag wie ein NVIDIA-Xid-Fehler oder Segfault) wird ein
 # Diagnose-Paket als ZIP in ~/Downloads abgelegt.
+#
+# Abstürze des Steam-UI-Prozesses "steamwebhelper" werden NICHT als
+# Diagnose-Paket abgelegt, sondern nur in einer Log-Datei vermerkt.
 #
 # Installation: siehe README.md im selben Verzeichnis.
 
@@ -16,10 +19,30 @@ LOG_PREFIX="steam-crash"
 DEBOUNCE_SECONDS=60     # verhindert doppelte Dumps innerhalb kurzer Zeit
 POLL_INTERVAL=2         # Sekunden zwischen Prozess-Checks
 LOOKBACK="10min"        # Zeitraum für Journal-Auszüge
+COREDUMP_WAIT_MAX=20    # max. Sekunden, auf systemd-coredump zu warten
+WEBHELPER_LOG="$HOME/.local/state/steam-crash-monitor/webhelper-crashes.log"
 
-mkdir -p "$DOWNLOAD_DIR"
+mkdir -p "$DOWNLOAD_DIR" "$(dirname "$WEBHELPER_LOG")"
 
 last_dump_time=0
+
+# Wartet, bis systemd-coredump einen eingehenden Dump fertig geschrieben hat.
+# Ohne Wartezeit fehlen die Coredump-Details im Paket (siehe Absturz 29.12.).
+wait_for_coredumps() {
+    sleep 3
+    local waited=0
+    while pgrep -x systemd-coredump &>/dev/null || pgrep -f drkonqi-coredump-processor &>/dev/null; do
+        (( waited >= COREDUMP_WAIT_MAX )) && break
+        sleep 1
+        waited=$(( waited + 1 ))
+    done
+}
+
+# Vermerkt einen steamwebhelper-Absturz in der Log-Datei, ohne ZIP zu erzeugen.
+log_webhelper_crash() {
+    local line="$1"
+    printf '%s | %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$line" >> "$WEBHELPER_LOG"
+}
 
 dump_logs() {
     local reason="$1"
@@ -48,6 +71,9 @@ dump_logs() {
         echo "=== Kernel-Version ==="
         uname -a
     } > "$target/summary.txt"
+
+    # Auf systemd-coredump warten, damit der Dump vollständig ist
+    wait_for_coredumps
 
     dmesg -T 2>/dev/null | tail -n 500 > "$target/dmesg.log"
     journalctl -k --since "-${LOOKBACK}" --no-pager > "$target/journal-kernel.log" 2>/dev/null
@@ -94,7 +120,10 @@ dump_logs() {
 # --- Kernel-Log-Watcher: reagiert live auf verdächtige Einträge ---
 watch_kernel_log() {
     journalctl -k -f -o cat --since "now" 2>/dev/null | while IFS= read -r line; do
-        if [[ "$line" =~ (Xid|GPU\ has\ fallen|ring.*timeout|nvidia-drm|segfault|general\ protection\ fault|BUG:|Out\ of\ memory) ]]; then
+        if [[ "$line" =~ steamwebhelper.*segfault ]]; then
+            # UI-Prozess von Steam: nur vermerken, kein Diagnose-Paket
+            log_webhelper_crash "$line"
+        elif [[ "$line" =~ (Xid|GPU\ has\ fallen|ring.*timeout|nvidia-drm|segfault|general\ protection\ fault|BUG:|Out\ of\ memory) ]]; then
             dump_logs "Kernel-Log: $line"
         fi
     done

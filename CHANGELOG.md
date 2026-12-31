@@ -1,5 +1,16 @@
 # Changelog
 
+## v1.3 — 2026-12-31
+
+- Abstürze des Steam-UI-Prozesses `steamwebhelper` erzeugen kein
+  Diagnose-Paket mehr. Sie werden nur in
+  `~/.local/state/steam-crash-monitor/webhelper-crashes.log` vermerkt.
+  Hintergrund: Diese Abstürze passieren bei Display-Wechseln (Standby,
+  Sperrbildschirm) und sind kein Spielproblem.
+- Vor dem Sammeln der Coredump-Details wird auf `systemd-coredump` gewartet
+  (max. 20 s). Dadurch sind Coredump-Infos im Paket vollständig.
+- Neue Konfigurationsvariablen: `COREDUMP_WAIT_MAX`, `WEBHELPER_LOG`.
+
 ## v1.2 — 2026-08-03
 
 - Erkennt jetzt auch das saubere Beenden eines einzelnen Spiels (Steams

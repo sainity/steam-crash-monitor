@@ -32,6 +32,11 @@ Two detection mechanisms run in parallel:
    processes). If a tracked process disappears unexpectedly (and it wasn't a
    clean Steam shutdown, see below), a dump is triggered.
 
+Crashes of Steam's UI process `steamwebhelper` are logged to
+`~/.local/state/steam-crash-monitor/webhelper-crashes.log` instead of creating
+a diagnostic package, because they usually happen on display changes (standby,
+lock screen) and are not game problems.
+
 Short-lived Proton helper processes (`d3ddriverquery`, `gldriverquery`,
 etc.), a clean regular Steam shutdown, **and** a clean exit of a single game
 (detected via Steam's `Game Recording - game stopped` log entry) are all
@@ -131,6 +136,9 @@ POLL_INTERVAL=2                  # Seconds between process checks
 LOOKBACK="10min"                 # Time window for journal excerpts
 MIN_RUNTIME_BEFORE_CRASH=20      # Minimum runtime (s) before a terminated
                                   # process counts as a crash
+COREDUMP_WAIT_MAX=20             # Max. seconds to wait for systemd-coredump
+WEBHELPER_LOG="$HOME/.local/state/steam-crash-monitor/webhelper-crashes.log"
+                                 # Log file for steamwebhelper crashes
 EXCLUDE_PATTERN='...'            # Regex of known short-lived helper processes
 ```
 

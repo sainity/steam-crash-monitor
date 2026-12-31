@@ -31,6 +31,12 @@ Zwei parallele Erkennungsmechanismen:
    Verschwindet ein überwachter Prozess unerwartet (und war kein sauberes
    Steam-Beenden, s.u.), wird ein Dump ausgelöst.
 
+Abstürze des Steam-UI-Prozesses `steamwebhelper` werden **nicht** als
+Diagnose-Paket abgelegt, sondern nur in
+`~/.local/state/steam-crash-monitor/webhelper-crashes.log` vermerkt. Sie
+passieren meist bei Display-Wechseln (Standby, Sperrbildschirm) und sind kein
+Spielproblem.
+
 Kurzlebige Proton-Hilfsprozesse (`d3ddriverquery`, `gldriverquery` etc.), ein
 sauberes, reguläres Beenden von Steam **und** ein sauberes Beenden eines
 einzelnen Spiels (erkannt an Steams `Game Recording - game stopped`-Eintrag)
@@ -130,6 +136,9 @@ POLL_INTERVAL=2                  # Sekunden zwischen Prozess-Checks
 LOOKBACK="10min"                 # Zeitraum für Journal-Auszüge
 MIN_RUNTIME_BEFORE_CRASH=20      # Mindestlaufzeit (s), bevor ein beendeter
                                   # Prozess als Absturz gilt
+COREDUMP_WAIT_MAX=20             # Max. Sekunden, auf systemd-coredump zu warten
+WEBHELPER_LOG="$HOME/.local/state/steam-crash-monitor/webhelper-crashes.log"
+                                 # Logdatei für steamwebhelper-Abstürze
 EXCLUDE_PATTERN='...'            # Regex bekannter kurzlebiger Hilfsprozesse
 ```
 
